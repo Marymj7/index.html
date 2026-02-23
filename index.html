@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Agenda de Contatos</title>
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      max-width: 900px;
+      margin: 30px auto;
+      padding: 0 15px;
+    }
+    h1 {
+      text-align: center;
+      color: #2c3e50;
+    }
+    .container {
+      background: #f9f9f9;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .form-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .form-row > div {
+      flex: 1;
+      min-width: 220px;
+    }
+    input, button {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 1rem;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+    }
+    button {
+      background: #3498db;
+      color: white;
+      border: none;
+      cursor: pointer;
+      padding: 10px 16px;
+    }
+    button:hover {
+      background: #2980b9;
+    }
+    .btn-edit {
+      background: #f39c12;
+      margin-right: 6px;
+    }
+    .btn-edit:hover {
+      background: #e67e22;
+    }
+    .btn-delete {
+      background: #e74c3c;
+    }
+    .btn-delete:hover {
+      background: #c0392b;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #ddd;
+    }
+    th {
+      background: #34495e;
+      color: white;
+    }
+    tr:hover {
+      background: #f1f1f1;
+    }
+    .total {
+      margin-top: 15px;
+      font-weight: bold;
+      color: #2c3e50;
+    }
+    @media (max-width: 600px) {
+      .form-row {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<h1>📱 Minha Agenda</h1>
+
+<div class="container">
+
+  <div class="form-row">
+    <div>
+      <input type="text" id="filtro" placeholder="Filtrar por nome..." oninput="filtrarContatos()">
+    </div>
+
+    <div>
+      <input type="text" id="nome" placeholder="Nome completo" />
+    </div>
+
+    <div>
+      <input type="email" id="email" placeholder="E-mail" />
+    </div>
+
+    <div>
+      <input type="tel" id="telefone" placeholder="Telefone" />
+    </div>
+
+    <div>
+      <button onclick="salvarContato()">Salvar</button>
+    </div>
+  </div>
+
+  <div class="total" id="totalContatos">Total de contatos: 0</div>
+
+  <table id="tabelaContatos">
+    <thead>
+      <tr>
+        <th>Nome</th>
+        <th>E-mail</th>
+        <th>Telefone</th>
+        <th style="width:140px">Ações</th>
+      </tr>
+    </thead>
+    <tbody id="corpoTabela"></tbody>
+  </table>
+
+</div>
+
+<script>
+  let contatos = JSON.parse(localStorage.getItem('agendaContatos')) || [];
+  let contatoEmEdicao = null;
+
+  function salvarNoLocalStorage() {
+    localStorage.setItem('agendaContatos', JSON.stringify(contatos));
+    atualizarTotal();
+  }
+
+  function atualizarTotal() {
+    document.getElementById('totalContatos').textContent = 
+      `Total de contatos: ${contatos.length}`;
+  }
+
+  function renderizarTabela(filtro = '') {
+    const tbody = document.getElementById('corpoTabela');
+    tbody.innerHTML = '';
+
+    const textoFiltro = filtro.toLowerCase().trim();
+
+    contatos
+      .filter(c => c.nome.toLowerCase().includes(textoFiltro))
+      .forEach((contato, index) => {
+        const tr = document.createElement('tr');
+
+        tr.innerHTML = `
+          <td>${contato.nome}</td>
+          <td>${contato.email}</td>
+          <td>${contato.telefone}</td>
+          <td>
+            <button class="btn-edit" onclick="editarContato(${index})">Editar</button>
+            <button class="btn-delete" onclick="excluirContato(${index})">Excluir</button>
+          </td>
+        `;
+
+        tbody.appendChild(tr);
+      });
+  }
+
+  function limparFormulario() {
+    document.getElementById('nome').value = '';
+    document.getElementById('email').value = '';
+    document.getElementById('telefone').value = '';
+    contatoEmEdicao = null;
+  }
+
+  function salvarContato() {
+    const nome = document.getElementById('nome').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const telefone = document.getElementById('telefone').value.trim();
+
+    if (!nome) {
+      alert('O nome é obrigatório!');
+      return;
+    }
+
+    if (contatoEmEdicao !== null) {
+      // Edição
+      contatos[contatoEmEdicao] = { nome, email, telefone };
+      contatoEmEdicao = null;
+    } else {
+      // Novo contato
+      contatos.push({ nome, email, telefone });
+    }
+
+    salvarNoLocalStorage();
+    renderizarTabela(document.getElementById('filtro').value);
+    limparFormulario();
+  }
+
+  function editarContato(index) {
+    const c = contatos[index];
+    document.getElementById('nome').value = c.nome;
+    document.getElementById('email').value = c.email;
+    document.getElementById('telefone').value = c.telefone;
+    
+    contatoEmEdicao = index;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function excluirContato(index) {
+    if (!confirm('Deseja realmente excluir este contato?')) return;
+    
+    contatos.splice(index, 1);
+    salvarNoLocalStorage();
+    renderizarTabela(document.getElementById('filtro').value);
+  }
+
+  function filtrarContatos() {
+    const filtro = document.getElementById('filtro').value;
+    renderizarTabela(filtro);
+  }
+
+  // Inicialização
+  atualizarTotal();
+  renderizarTabela();
+</script>
+
+</body>
+</html>
